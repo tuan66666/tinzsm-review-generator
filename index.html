@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <title>TINZSM 評論產圖工具</title>
+
+  <style>
+    /* ✅ 解決 label / input 撐爆的關鍵 */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+    }
+
+    .panel {
+      background: #fff;
+      padding: 24px;
+      max-width: 420px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    h3 {
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 16px;
+      margin-bottom: 6px;
+      color: #333;
+      padding-left: 2px; /* ✅ 防止貼邊 */
+      letter-spacing: 0.5px;
+    }
+
+    input, textarea, button {
+      width: 100%;
+      max-width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      border-radius: 8px;
+    }
+
+    input, textarea {
+      border: 1px solid #ccc;
+    }
+
+    textarea {
+      resize: none;
+      height: 90px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: #111;
+      color: #fff;
+    }
+
+    button.secondary {
+      background: #e5e5e5;
+      color: #000;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    canvas {
+      display: block;
+      margin-top: 30px;
+      width: 420px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: #fff;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="panel">
+    <h3>TINZSM 評論產圖</h3>
+
+    <label>顧客圖片</label>
+    <input type="file" id="imgInput" accept="image/*" />
+
+    <label>顧客名字</label>
+    <input type="text" id="name" placeholder="例如：王小姐" />
+
+    <label>顧客評價</label>
+    <textarea id="comment" placeholder="輸入顧客的評價內容"></textarea>
+
+    <div class="btn-row">
+      <button id="generateBtn" onclick="generate()">產生圖片</button>
+      <button class="secondary" id="downloadBtn" onclick="download()" disabled>
+        下載圖片
+      </button>
+    </div>
+  </div>
+
+  <canvas id="canvas" width="1080" height="1920"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const generateBtn = document.getElementById("generateBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    const templateImg = new Image();
+    templateImg.src = "assets/template.png";
+
+    function generate() {
+      const file = document.getElementById("imgInput").files[0];
+      const name = document.getElementById("name").value.trim();
+      const comment = document.getElementById("comment").value.trim();
+
+      if (!file) {
+        alert("請先上傳顧客圖片");
+        return;
+      }
+
+      /* 🔄 Loading 狀態開始 */
+      generateBtn.disabled = true;
+      generateBtn.innerText = "產生中…";
+      downloadBtn.disabled = true;
+
+      const userImg = new Image();
+      userImg.src = URL.createObjectURL(file);
+
+      userImg.onload = () => {
+        // 背景
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(templateImg, 0, 0, 1080, 1920);
+
+        // 顧客名字（微微下移）
+        ctx.fillStyle = "#000";
+        ctx.font = "bold 34px Arial";
+        ctx.fillText(`顧客名字：${name}`, 330, 580);
+
+        // 顧客圖片
+        ctx.drawImage(userImg, 290, 620, 500, 500);
+
+        // 評價（圖片下方）
+        ctx.font = "28px Arial";
+        wrapText(
+          ctx,
+          `評價：${comment}`,
+          330,
+          1160,
+          420,
+          40
+        );
+
+        /* 🔄 Loading 狀態結束 */
+        generateBtn.disabled = false;
+        generateBtn.innerText = "產生圖片";
+        downloadBtn.disabled = false;
+      };
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      let line = "";
+      for (let char of text) {
+        const testLine = line + char;
+        if (ctx.measureText(testLine).width > maxWidth) {
+          ctx.fillText(line, x, y);
+          line = char;
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, y);
+    }
+
+    function download() {
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = "tinzsm-review.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+
+</body>
+</html>
